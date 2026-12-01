@@ -1,18 +1,34 @@
 using ApiLivros.Contexts;
 using ApiLivros.Repositories;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi.Models;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-string conexao = builder.Configuration.GetConnectionString("Chapter")?? "";
+string conexao = builder.Configuration.GetConnectionString("Chapter") ?? "";
 builder.Services.AddDbContext<ChapterContext>(opcoes =>
     opcoes.UseMySQL(conexao));
-builder.Services.AddScoped<LivroRepository>();
 
+builder.Services.AddScoped<LivroRepository>();
+builder.Services.AddScoped<UsuarioRepository>();
+
+builder.Services.AddAuthentication("JwtBearer")
+    .AddJwtBearer("JwtBearer", options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("chapter-chave-autenticacao-segura-2026")),
+            ClockSkew = TimeSpan.FromMinutes(60),
+            ValidIssuer = "ApiLivros",
+            ValidAudience = "ApiLivros"
+        };
+    });
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(options =>
 {
     options.OpenApiVersion = Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_0;
@@ -20,7 +36,6 @@ builder.Services.AddOpenApi(options =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -30,6 +45,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

@@ -1,12 +1,12 @@
 using ApiLivros.Models;
 using ApiLivros.Repositories;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ApiLivros.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-
 public class LivrosController : ControllerBase
 {
     private readonly LivroRepository _repository;
@@ -19,17 +19,32 @@ public class LivrosController : ControllerBase
     [HttpGet]
     public IActionResult Listar()
     {
-        return Ok(_repository.Listar());
+        try
+        {
+            return Ok(_repository.Listar());
+        }
+        catch (Exception)
+        {
+            return StatusCode(500, "Erro ao listar os livros.");
+        }
     }
 
     [HttpGet("{id}")]
     public IActionResult BuscarPorId(int id)
     {
-        Livro? livro = _repository.BuscarPorId(id);
-        if (livro == null) return NotFound("Livro não encontrado.");
-        return Ok(livro);
+        try
+        {
+            Livro? livro = _repository.BuscarPorId(id);
+            if (livro == null) return NotFound("Livro não encontrado.");
+            return Ok(livro);
+        }
+        catch (Exception)
+        {
+            return StatusCode(500, "Erro ao buscar o livro.");
+        }
     }
     
+    [Authorize]
     [HttpPost]
     public IActionResult Cadastrar(Livro livro)
     {
@@ -48,17 +63,33 @@ public class LivrosController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPut("{id}")]
     public IActionResult Atualizar(int id, Livro livro)
     {
-        if (!_repository.Atualizar(id, livro)) return NotFound("Livro não encontrado.");
-        return NoContent();
+        try
+        {
+            if (!_repository.Atualizar(id, livro)) return NotFound("Livro não encontrado.");
+            return NoContent();
+        }
+        catch (Exception)
+        {
+            return StatusCode(500, "Erro ao atualizar o livro.");
+        }
     }
 
-     [HttpDelete("{id}")]
+    [Authorize]
+    [HttpDelete("{id}")]
     public IActionResult Deletar(int id)
     {
-        if (!_repository.Deletar(id)) return NotFound("Livro não encontrado.");
-        return NoContent();
+        try
+        {
+            if (!_repository.Deletar(id)) return NotFound("Livro não encontrado.");
+            return NoContent();
+        }
+        catch (Exception)
+        {
+            return StatusCode(500, "Erro ao deletar o livro.");
+        }
     }
 }
